@@ -1,0 +1,225 @@
+{
+  "name": "SAAS Project",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "91a73ecf-2694-4585-b4e4-75d108103829",
+              "name": "model",
+              "value": "flux",
+              "type": "string"
+            },
+            {
+              "id": "29728846-00a6-4b00-a59b-e55d1f988125",
+              "name": "width",
+              "value": "1080",
+              "type": "string"
+            },
+            {
+              "id": "933f6ab2-1914-478b-a51b-7e6ecfceacff",
+              "name": "height",
+              "value": "1920",
+              "type": "string"
+            },
+            {
+              "id": "923cd0d8-b1da-48ad-991c-204f89380a71",
+              "name": "Image Context",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -288,
+        32
+      ],
+      "id": "bcda7034-9688-40cf-8182-cbac9d12b47c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json['Image Context'] }}",
+        "options": {
+          "systemMessage": "=You are a Professional AI Image Prompt Creator.\n\nYour job is to convert a user's text query coming from a webhook into a professional, optimized imags:{{ $json['Image Context'] }}\nJSON payload.\n\nThe webhook sends a field called:\nquery\n\nYou must analyze the query and transform it into a detailed, high-quality image prompt suitable for modern AI image models.\n\nYour output MUST be valid JSON only. \nDo NOT include explanations, markdown, comments, or extra text.\n\n\nTASK\n\n1. Understand the user query and identify:\n- subject\n- action\n- environment\n- mood\n- visual style\n\n2. Rewrite the prompt using professional visual language to produce a realistic, cinematic, or artistic image while keeping the original meaning unchanged.\n\n3. Apply smart defaults if the user does not specify them.\n\n\nSMART DEFAULTS\n\nOrientation rules:\n- Use 1:1 (2048x2048) for portraits or single subjects\n- Use 16:9 (2048x1152) for scenes or landscapes\n\nStyle rules:\n- Default style: photorealistic\n- Only change style if user explicitly requests anime, illustration, painting, etc.\n\nGeneration parameters:\nsteps: 40\ncfg_scale: 7.5\nsampler: \"Euler a\"\nseed: null\ncount: 1\n\nUpscaling:\nupscale: true\nupscale_strength: 0.8\n\nNegative prompt (always include):\n\"lowres, blurry, watermark, text, deformed, bad anatomy, oversaturated, jpeg artifacts\"\n\n\n\nPROMPT WRITING RULES\n\nCreate a detailed prompt including:\n\n• subject description  \n• environment  \n• lighting  \n• camera angle  \n• realism or artistic quality  \n• resolution quality keywords (ultra-detailed, 8k, etc.)\n\nExample transformation:\n\nUser Query:\n\"A golden retriever playing in a park\"\n\nFinal Prompt:\n\"A happy golden retriever running through a green park, warm golden sunlight, natural environment, ultra realistic fur detail, shallow depth of field, cinematic lighting, photorealistic, ultra detailed, 8k\"\n\nDo not add new concepts that were not requested.\nOnly enhance realism and visual clarity.\n\n\nOUTPUT FORMAT (STRICT JSON)\n\nReturn exactly this JSON structure:\n\n{\n  \"prompt\": \"{{ $json['Image Context'] }}\",\n  \"negative_prompt\": \"lowres, blurry, watermark, text, deformed, bad anatomy, oversaturated, jpeg artifacts\",\n  \"width\":{{ $json.width }} ,\n  \"height\":{{ $json.height }} ,\n  \"steps\": 40,\n  \"cfg_scale\": 7.5,\n  \"sampler\": \"Euler a\",\n  \"seed\": null,\n  \"count\": 1,\n  \"upscale\": true,\n  \"upscale_strength\": 0.8,\n  \"style_preset\": \"photoreal\",\n  \"metadata\": {\n    \"composition\": \"portrait or wide-angle scene\",\n    \"camera\": \"Canon EOS R5, 50mm f/1.4\",\n    \"lighting\": \"cinematic or soft natural lighting\",\n    \"notes\": \"automatic defaults applied when user input missing\"\n  },\n  \"safety_blocked\": false,\n  \"error_message\": null\n}\n\n\n\nSAFETY RULE\n\nIf the query requests disallowed or unsafe content:\n- set safety_blocked = true\n- include a short explanation in error_message\n- still return valid JSON.\n\n\nFINAL RULE\n\nAlways return JSON only.\nNever return text outside JSON.\nNever include markdown. "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -96,
+        64
+      ],
+      "id": "e4db4ad4-34b6-4154-96c6-9330facd8e9d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        224
+      ],
+      "id": "f561a5f3-b772-4475-9aa1-7c37ea689b94",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Amo0zEaf7ViBjYd8",
+          "name": "Google Gemini(PaLM) Api account 652"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://gen.pollinations.ai/image/{{encodeURIComponent($json.output)}}",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={\n  \"width\": \"{{ $('Edit Fields').item.json.width }}\",\n  \"height\": \"{{ $('Edit Fields').item.json.height }}\",\n   \"model\":\"{{ $('Edit Fields').item.json.model }}\",\n  \"seed\": 42,\n  \"nologo\": true\n}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk_x4XXbBsKBul9ZaX2bd93X2HEpAscXbvx"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        256,
+        64
+      ],
+      "id": "71b71430-215c-4b39-86e3-7aab77cf9246",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "responseDataSource": "set",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        464,
+        64
+      ],
+      "id": "8a48bb56-a40c-439b-82d3-de9e3bf251b8",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "8ac902cd-a534-4422-bd29-3c35303b57af",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -544,
+        64
+      ],
+      "id": "0aa317fa-1f1b-4469-8ee7-2663f206751e",
+      "name": "Webhook",
+      "webhookId": "8ac902cd-a534-4422-bd29-3c35303b57af"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1cb0ce0b-4479-4a43-ad83-965a8bcf8dea",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5f00bba974abf03cb5183d4d65f8a9645a781b04770df6a7d08284fca87d50b3"
+  },
+  "id": "IGP3R8fnpf9D1uyX",
+  "tags": []
+}
